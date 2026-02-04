@@ -449,11 +449,15 @@ struct ContentView: View {
     private func duplicate(_ page: SitePage) {
         guard var project else { return }
         guard let index = project.pages.firstIndex(where: { $0.id == page.id }) else { return }
-        var copy = page
-        copy.id = UUID()
-        copy.filename = "copy-\(page.filename)"
-        copy.blocks = page.blocks.map { Block(id: UUID(), kind: $0.kind, title: $0.title, content: $0.content) }
-        project.pages.insert(copy, at: index + 1)
+        let copyBlocks = page.blocks.map { Block(id: UUID(), kind: $0.kind, title: $0.title, content: $0.content) }
+        let copyPage = SitePage(
+            id: UUID(),
+            title: "\(page.title) Copy",
+            filename: "copy-\(page.filename)",
+            headHTML: page.headHTML,
+            blocks: copyBlocks
+        )
+        project.pages.insert(copyPage, at: index + 1)
         self.project = project
     }
 
