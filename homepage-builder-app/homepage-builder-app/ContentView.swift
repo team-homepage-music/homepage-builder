@@ -409,13 +409,16 @@ struct ContentView: View {
                             reloadToken: reloadToken,
                             baseURL: projectBaseURL,
                             status: $status)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(.secondary.opacity(0.2)))
             } else {
                 Text("Select a page to preview")
                     .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
         .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var statusBar: some View {
