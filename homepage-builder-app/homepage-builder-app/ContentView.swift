@@ -403,7 +403,12 @@ struct ContentView: View {
             }
             Divider()
             if let html = renderedHTML(for: selectedPage) {
-                HTMLPreview(html: html, viewport: viewport, reloadToken: reloadToken, baseURL: projectBaseURL)
+                HTMLPreview(html: html,
+                            fileURL: selectedPageURL,
+                            viewport: viewport,
+                            reloadToken: reloadToken,
+                            baseURL: projectBaseURL,
+                            status: $status)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(.secondary.opacity(0.2)))
             } else {
                 Text("Select a page to preview")
@@ -447,6 +452,11 @@ struct ContentView: View {
     private var projectBaseURL: URL? {
         guard let project else { return nil }
         return URL(fileURLWithPath: project.workingPath)
+    }
+
+    private var selectedPageURL: URL? {
+        guard let project, let page = selectedPage else { return nil }
+        return URL(fileURLWithPath: project.workingPath).appendingPathComponent(page.filename)
     }
 
     private func duplicate(_ page: SitePage) {
@@ -554,22 +564,50 @@ struct ContentView: View {
 // MARK: - Preview WebView
 
 struct HTMLPreview: NSViewRepresentable {
-    let html: String
+    let html: String?
+    let fileURL: URL?
     let viewport: Viewport
     let reloadToken: UUID
     let baseURL: URL?
+    @Binding var status: String
 
     func makeNSView(context: Context) -> WKWebView {
         let webView = WKWebView()
         webView.setValue(false, forKey: "drawsBackground")
         webView.configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        webView.navigationDelegate = context.coordinator
         return webView
     }
 
     func updateNSView(_ nsView: WKWebView, context: Context) {
         _ = reloadToken
         nsView.setFrameSize(viewport.size)
-        nsView.loadHTMLString(html, baseURL: baseURL)
+        if let html {
+            nsView.loadHTMLString(html, baseURL: baseURL)
+        } else if let fileURL {
+            nsView.loadFileURL(fileURL, allowingReadAccessTo: baseURL ?? fileURL.deletingLastPathComponent())
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(status: $status)
+    }
+
+    final class Coordinator: NSObject, WKNavigationDelegate {
+        @Binding var status: String
+        init(status: Binding<String>) { _status = status }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            status = "Preview loaded"
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            status = "Preview failed: \(error.localizedDescription)"
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            status = "Preview failed: \(error.localizedDescription)"
+        }
     }
 }
 
