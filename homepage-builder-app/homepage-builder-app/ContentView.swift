@@ -90,17 +90,20 @@ final class ProjectIO {
         let working = projectDir.appendingPathComponent("working", isDirectory: true)
         let backup = projectDir.appendingPathComponent("backup", isDirectory: true)
 
-        if fm.fileExists(atPath: working.path) {
-            try fm.removeItem(at: working)
+        if fm.fileExists(atPath: projectDir.path) {
+            try fm.removeItem(at: projectDir)
         }
-        try fm.createDirectory(at: working, withIntermediateDirectories: true)
+        try fm.createDirectory(at: projectDir, withIntermediateDirectories: true)
         try fm.createDirectory(at: backup, withIntermediateDirectories: true)
 
+        // Copy the site into working (dest must not exist)
         try fm.copyItem(at: source, to: working)
+
         let backupCopy = backup.appendingPathComponent("initial-import", isDirectory: true)
-        if !fm.fileExists(atPath: backupCopy.path) {
-            try fm.copyItem(at: source, to: backupCopy)
+        if fm.fileExists(atPath: backupCopy.path) {
+            try fm.removeItem(at: backupCopy)
         }
+        try fm.copyItem(at: source, to: backupCopy)
 
         let pages = try parsePages(at: working)
         let project = SiteProject(id: projectID, name: projectName, originalPath: source.path, workingPath: working.path, pages: pages)
